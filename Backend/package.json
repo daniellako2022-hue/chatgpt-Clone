@@ -2,7 +2,8 @@
   "type": "module",
   "scripts": {
     "dev": "nodemon index.js",
-    "start": "node index.js"
+    "start": "node index.js",
+    "postinstall": "cd ../Frontend && npm install && npm run build"
   },
   "dependencies": {
     "@google/genai": "^2.7.0",
