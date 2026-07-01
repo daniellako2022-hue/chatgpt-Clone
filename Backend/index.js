@@ -10,7 +10,7 @@ import mainRouter from "./src/api/main.routes.js";
 const app = express();
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: process.env.CORS_ORIGIN || "http://localhost:5173",
   }),
 );
 app.use(express.json());
@@ -28,8 +28,9 @@ async function startserver() {
     console.log("Db connected");
     connection.release(); // Release connection back to pool
 
-    app.listen(44000, () => {
-      console.log(`Server is running on port http://localhost:44000`);
+    const port = process.env.PORT || 44000;
+    app.listen(port, "0.0.0.0", () => {
+      console.log(`Server is running on port ${port}`);
     });
   } catch (error) {
     console.error("Error starting server:", error.message);
