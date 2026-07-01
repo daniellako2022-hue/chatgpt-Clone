@@ -1,6 +1,8 @@
 import 'dotenv/config'
 
 import express from "express";
+import path from 'path';
+import { fileURLToPath } from 'url';
 import db from "./db/db.config.js";
 import { errorHandler } from "./src/middleware/error-handler.js";
 import cors from "cors";
@@ -15,6 +17,20 @@ app.use(
 );
 app.use(express.json());
 // app.use(express.urlencoded({ extended: true }));
+
+// Serve static files from the built frontend
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const frontendDistPath = path.join(__dirname, '../Frontend/dist');
+
+app.use(express.static(frontendDistPath));
+
+// SPA fallback: serve index.html for all non-API routes
+app.get('*', (req, res) => {
+  if (!req.path.startsWith('/api')) {
+    res.sendFile(path.join(frontendDistPath, 'index.html'));
+  }
+});
+
 app.use('/api',mainRouter);
 
 //final error middleware for error handling
