@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: chatgpt-clone-backend
+    runtime: docker
+    repo: https://github.com/your-github-username/chatgpt-Clone
+    dockerfilePath: ./Backend/Dockerfile
+    dockerContext: ./Backend
+    plan: free
+    envVars:
+      - key: PORT
+        value: 44000
+      - key: MYSQL_HOST
+        sync: false
+      - key: MYSQL_USER
+        sync: false
+      - key: MYSQL_PASSWORD
+        sync: false
+      - key: MYSQL_DATABASE
+        sync: false
+      - key: CORS_ORIGIN
+        value: "*"
+      - key: GOOGLE_API_KEY
+        sync: false
+
+  - type: static
+    name: chatgpt-clone-frontend
+    repo: https://github.com/your-github-username/chatgpt-Clone
+    buildCommand: cd Frontend && npm install && VITE_API_URL=$BACKEND_URL/api npm run build
+    staticPublishPath: ./Frontend/dist
+    buildFilter:
+      paths:
+        - Frontend/**
+    envVars:
+      - key: BACKEND_URL
+        fromService:
+          type: web
+          name: chatgpt-clone-backend
+          property: url

@@ -1,0 +1,103 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: chatgpt-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-chatgpt_clone}
+      MYSQL_USER: ${MYSQL_USER:-chatgpt}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-chatgptpassword}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./Backend/db/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-rootpassword}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    container_name: chatgpt-backend
+    restart: unless-stopped
+    environment:
+      PORT: 44000
+      MYSQL_HOST: mysql
+      MYSQL_USER: ${MYSQL_USER:-chatgpt}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-chatgptpassword}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-chatgpt_clone}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+    ports:
+      - "44000:44000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    profiles:
+      - prod
+
+  backend-dev:
+    image: node:20-alpine
+    container_name: chatgpt-backend-dev
+    restart: unless-stopped
+    working_dir: /app
+    command: sh -c "npm install && npm run dev"
+    environment:
+      PORT: 44000
+      MYSQL_HOST: mysql
+      MYSQL_USER: ${MYSQL_USER:-chatgpt}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-chatgptpassword}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-chatgpt_clone}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+    ports:
+      - "44000:44000"
+    volumes:
+      - ./Backend:/app
+      - backend-node-modules:/app/node_modules
+    depends_on:
+      mysql:
+        condition: service_healthy
+    profiles:
+      - dev
+
+  frontend:
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+    container_name: chatgpt-frontend
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    profiles:
+      - prod
+
+  frontend-dev:
+    image: node:20-alpine
+    container_name: chatgpt-frontend-dev
+    restart: unless-stopped
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    environment:
+      VITE_API_URL: /api
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./Frontend:/app
+      - frontend-node-modules:/app/node_modules
+    depends_on:
+      - backend-dev
+    profiles:
+      - dev
+
+volumes:
+  mysql-data:
+  backend-node-modules:
+  frontend-node-modules:
