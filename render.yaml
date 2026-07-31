@@ -6,6 +6,7 @@ services:
     dockerfilePath: ./Backend/Dockerfile
     dockerContext: ./Backend
     plan: free
+    autoDeploy: yes
     envVars:
       - key: PORT
         value: 44000
@@ -22,15 +23,18 @@ services:
       - key: MYSQL_SSL
         value: "true"
       - key: CORS_ORIGIN
-        value: "*"
+        value: "https://chatgptch.netlify.app"
       - key: GOOGLE_API_KEY
         sync: false
+      - key: NODE_ENV
+        value: production
 
   - type: static
     name: chatgpt-clone-frontend
     repo: https://github.com/daniellako2022-hue/chatgpt-Clone
+    autoDeploy: yes
     buildCommand: cd Frontend && npm install && VITE_API_URL=$BACKEND_URL/api npm run build
-    staticPublishPath: ./Frontend/dist
+    publishDir: ./Frontend/dist
     buildFilter:
       paths:
         - Frontend/**
